@@ -1,0 +1,264 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  OPERATOR
+  VIEWER
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  password_hash String
+  name          String
+  role          Role     @default(VIEWER)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+
+  pd_rows TableFinalPd[] @relation("PdCreatedBy")
+  zb_rows TableFinalZb[] @relation("ZbCreatedBy")
+
+  @@map("users")
+}
+
+/// TableFinalPd — 71 kolom data + 5 audit.
+model TableFinalPd {
+  id Int @id @default(autoincrement())
+
+  // Header (10)
+  tanggal DateTime
+  order   String   @map("order_no") @db.VarChar(64)
+  buyer   String   @db.VarChar(128)
+  kode    String   @db.VarChar(64)
+  corak   String   @db.VarChar(64)
+  d_hash  String   @db.VarChar(32)
+  cw      String   @db.VarChar(32)
+  jumlah  Decimal  @db.Decimal(14, 2)
+  finish  Decimal  @db.Decimal(14, 2)
+  susut   Decimal  @db.Decimal(14, 2)
+
+  // Grade A summary (3)
+  grade_a_pcs  Decimal @db.Decimal(14, 2)
+  grade_a_yard Decimal @db.Decimal(14, 2)
+  grade_a_pct  Decimal @db.Decimal(5, 2)
+
+  // A1..A4 (16)
+  a1_pcs         Decimal @db.Decimal(14, 2)
+  a1_yard        Decimal @db.Decimal(14, 2)
+  a1_pct         Decimal @db.Decimal(5, 2)
+  a1_jenis_cacat String? @db.VarChar(255)
+
+  a2_pcs         Decimal @db.Decimal(14, 2)
+  a2_yard        Decimal @db.Decimal(14, 2)
+  a2_pct         Decimal @db.Decimal(5, 2)
+  a2_jenis_cacat String? @db.VarChar(255)
+
+  a3_pcs         Decimal @db.Decimal(14, 2)
+  a3_yard        Decimal @db.Decimal(14, 2)
+  a3_pct         Decimal @db.Decimal(5, 2)
+  a3_jenis_cacat String? @db.VarChar(255)
+
+  a4_pcs         Decimal @db.Decimal(14, 2)
+  a4_yard        Decimal @db.Decimal(14, 2)
+  a4_pct         Decimal @db.Decimal(5, 2)
+  a4_jenis_cacat String? @db.VarChar(255)
+
+  // B/C/BS (28)
+  b_proses_pcs         Decimal @db.Decimal(14, 2)
+  b_proses_yard        Decimal @db.Decimal(14, 2)
+  b_proses_pct         Decimal @db.Decimal(5, 2)
+  b_proses_jenis_cacat String? @db.VarChar(255)
+
+  grade_b_weaving_pcs         Decimal @db.Decimal(14, 2)
+  grade_b_weaving_yard        Decimal @db.Decimal(14, 2)
+  grade_b_weaving_pct         Decimal @db.Decimal(5, 2)
+  grade_b_weaving_jenis_cacat String? @db.VarChar(255)
+
+  grade_b_persiapan_pcs         Decimal @db.Decimal(14, 2)
+  grade_b_persiapan_yard        Decimal @db.Decimal(14, 2)
+  grade_b_persiapan_pct         Decimal @db.Decimal(5, 2)
+  grade_b_persiapan_jenis_cacat String? @db.VarChar(255)
+
+  grade_c_pcs         Decimal @db.Decimal(14, 2)
+  grade_c_yard        Decimal @db.Decimal(14, 2)
+  grade_c_pct         Decimal @db.Decimal(5, 2)
+  grade_c_jenis_cacat String? @db.VarChar(255)
+
+  bs_kodi_pcs         Decimal @db.Decimal(14, 2)
+  bs_kodi_yard        Decimal @db.Decimal(14, 2)
+  bs_kodi_pct         Decimal @db.Decimal(5, 2)
+  bs_kodi_jenis_cacat String? @db.VarChar(255)
+
+  bs_karung_pcs         Decimal @db.Decimal(14, 2)
+  bs_karung_yard        Decimal @db.Decimal(14, 2)
+  bs_karung_pct         Decimal @db.Decimal(5, 2)
+  bs_karung_jenis_cacat String? @db.VarChar(255)
+
+  bs_sampah_pcs         Decimal @db.Decimal(14, 2)
+  bs_sampah_yard        Decimal @db.Decimal(14, 2)
+  bs_sampah_pct         Decimal @db.Decimal(5, 2)
+  bs_sampah_jenis_cacat String? @db.VarChar(255)
+
+  // Sample (2). Excel header asli "sample_" (trailing underscore) dipertahankan via @map.
+  sample_yard       Decimal @db.Decimal(14, 2)
+  sample_keterangan String? @map("sample_") @db.VarChar(128)
+
+  // Finishing (12) — Relax, Heat Sett, Dyeing, Resin Finish
+  relax_mc   String?  @db.VarChar(64)
+  relax_gr   Decimal? @db.Decimal(14, 2)
+  relax_nama String?  @db.VarChar(128)
+
+  heat_sett_mc   String?  @db.VarChar(64)
+  heat_sett_gr   Decimal? @db.Decimal(14, 2)
+  heat_sett_nama String?  @db.VarChar(128)
+
+  dyeing_mc   String?  @db.VarChar(64)
+  dyeing_gr   Decimal? @db.Decimal(14, 2)
+  dyeing_nama String?  @db.VarChar(128)
+
+  resin_finish_mc   String?  @db.VarChar(64)
+  resin_finish_gr   Decimal? @db.Decimal(14, 2)
+  resin_finish_nama String?  @db.VarChar(128)
+
+  // Audit (5: id di atas + 4 di bawah)
+  created_by String
+  creator    User   @relation("PdCreatedBy", fields: [created_by], references: [id])
+
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+  deleted_at DateTime?
+
+  @@index([tanggal])
+  @@index([buyer])
+  @@index([kode])
+  @@index([corak])
+  @@index([deleted_at])
+  @@map("table_final_pd")
+}
+
+/// TableFinalZb — 74 kolom data + 5 audit.
+/// Bedanya: order→join, resin_finish_* dihapus, step1_* & step2_* ditambah.
+model TableFinalZb {
+  id Int @id @default(autoincrement())
+
+  // Header (10)
+  tanggal DateTime
+  join    String   @map("join_no") @db.VarChar(64)
+  buyer   String   @db.VarChar(128)
+  kode    String   @db.VarChar(64)
+  corak   String   @db.VarChar(64)
+  d_hash  String   @db.VarChar(32)
+  cw      String   @db.VarChar(32)
+  jumlah  Decimal  @db.Decimal(14, 2)
+  finish  Decimal  @db.Decimal(14, 2)
+  susut   Decimal  @db.Decimal(14, 2)
+
+  // Grade A summary (3)
+  grade_a_pcs  Decimal @db.Decimal(14, 2)
+  grade_a_yard Decimal @db.Decimal(14, 2)
+  grade_a_pct  Decimal @db.Decimal(5, 2)
+
+  // A1..A4 (16)
+  a1_pcs         Decimal @db.Decimal(14, 2)
+  a1_yard        Decimal @db.Decimal(14, 2)
+  a1_pct         Decimal @db.Decimal(5, 2)
+  a1_jenis_cacat String? @db.VarChar(255)
+
+  a2_pcs         Decimal @db.Decimal(14, 2)
+  a2_yard        Decimal @db.Decimal(14, 2)
+  a2_pct         Decimal @db.Decimal(5, 2)
+  a2_jenis_cacat String? @db.VarChar(255)
+
+  a3_pcs         Decimal @db.Decimal(14, 2)
+  a3_yard        Decimal @db.Decimal(14, 2)
+  a3_pct         Decimal @db.Decimal(5, 2)
+  a3_jenis_cacat String? @db.VarChar(255)
+
+  a4_pcs         Decimal @db.Decimal(14, 2)
+  a4_yard        Decimal @db.Decimal(14, 2)
+  a4_pct         Decimal @db.Decimal(5, 2)
+  a4_jenis_cacat String? @db.VarChar(255)
+
+  // B/C/BS (28)
+  b_proses_pcs         Decimal @db.Decimal(14, 2)
+  b_proses_yard        Decimal @db.Decimal(14, 2)
+  b_proses_pct         Decimal @db.Decimal(5, 2)
+  b_proses_jenis_cacat String? @db.VarChar(255)
+
+  grade_b_weaving_pcs         Decimal @db.Decimal(14, 2)
+  grade_b_weaving_yard        Decimal @db.Decimal(14, 2)
+  grade_b_weaving_pct         Decimal @db.Decimal(5, 2)
+  grade_b_weaving_jenis_cacat String? @db.VarChar(255)
+
+  grade_b_persiapan_pcs         Decimal @db.Decimal(14, 2)
+  grade_b_persiapan_yard        Decimal @db.Decimal(14, 2)
+  grade_b_persiapan_pct         Decimal @db.Decimal(5, 2)
+  grade_b_persiapan_jenis_cacat String? @db.VarChar(255)
+
+  grade_c_pcs         Decimal @db.Decimal(14, 2)
+  grade_c_yard        Decimal @db.Decimal(14, 2)
+  grade_c_pct         Decimal @db.Decimal(5, 2)
+  grade_c_jenis_cacat String? @db.VarChar(255)
+
+  bs_kodi_pcs         Decimal @db.Decimal(14, 2)
+  bs_kodi_yard        Decimal @db.Decimal(14, 2)
+  bs_kodi_pct         Decimal @db.Decimal(5, 2)
+  bs_kodi_jenis_cacat String? @db.VarChar(255)
+
+  bs_karung_pcs         Decimal @db.Decimal(14, 2)
+  bs_karung_yard        Decimal @db.Decimal(14, 2)
+  bs_karung_pct         Decimal @db.Decimal(5, 2)
+  bs_karung_jenis_cacat String? @db.VarChar(255)
+
+  bs_sampah_pcs         Decimal @db.Decimal(14, 2)
+  bs_sampah_yard        Decimal @db.Decimal(14, 2)
+  bs_sampah_pct         Decimal @db.Decimal(5, 2)
+  bs_sampah_jenis_cacat String? @db.VarChar(255)
+
+  // Sample (2)
+  sample_yard       Decimal @db.Decimal(14, 2)
+  sample_keterangan String? @map("sample_") @db.VarChar(128)
+
+  // Finishing (15) — Relax, Heat Sett, Dyeing, Step 1, Step 2
+  relax_mc   String?  @db.VarChar(64)
+  relax_gr   Decimal? @db.Decimal(14, 2)
+  relax_nama String?  @db.VarChar(128)
+
+  heat_sett_mc   String?  @db.VarChar(64)
+  heat_sett_gr   Decimal? @db.Decimal(14, 2)
+  heat_sett_nama String?  @db.VarChar(128)
+
+  dyeing_mc   String?  @db.VarChar(64)
+  dyeing_gr   Decimal? @db.Decimal(14, 2)
+  dyeing_nama String?  @db.VarChar(128)
+
+  step1_mc   String?  @db.VarChar(64)
+  step1_gr   Decimal? @db.Decimal(14, 2)
+  step1_nama String?  @db.VarChar(128)
+
+  step2_mc   String?  @db.VarChar(64)
+  step2_gr   Decimal? @db.Decimal(14, 2)
+  step2_nama String?  @db.VarChar(128)
+
+  // Audit (5)
+  created_by String
+  creator    User   @relation("ZbCreatedBy", fields: [created_by], references: [id])
+
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+  deleted_at DateTime?
+
+  @@index([tanggal])
+  @@index([buyer])
+  @@index([kode])
+  @@index([corak])
+  @@index([deleted_at])
+  @@map("table_final_zb")
+}
